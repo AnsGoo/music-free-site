@@ -67,6 +67,7 @@ export default withMermaid(
                 { text: "插件介绍", link: "/plugin" },
                 { text: "注册表", link: "/plugin-registry" },
                 { text: "插件开发", link: "/plugin-development" },
+                { text: "设备插件开发", link: "/device-plugin-development" },
                 { text: "插件编排", link: "/plugin-orchestration" },
                 { text: "第三方插件合集", link: "/plugin-collection" },
               ],

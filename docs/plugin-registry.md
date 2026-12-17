@@ -19,12 +19,13 @@ outline: deep
 
 ### 1.1 常用注册表
 
-| 类型         | 说明                                                                                                        | 地址                                                                                              |
-| ------------ | ----------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| 内置（官方） | 默认已订阅；元数据刮削类插件，[music-free-plugin](https://github.com/ansgoo/music-free-plugin)              | [registry.json](https://cdn.jsdelivr.net/gh/ansgoo/music-free-plugin@main/artifact/registry.json) |
-| 社区推荐     | 可选订阅；含远程搜索/下载及国内平台刮削，[musicfree-plugin](https://www.npmjs.com/package/musicfree-plugin) | [registry.json](https://cdn.jsdelivr.net/npm/musicfree-plugin@latest/artifact/registry.json)      |
+| 类型                 | 说明                                                                                                        | 地址                                                                                              |
+| -------------------- | ----------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| 内置（官方）         | 默认已订阅；元数据刮削类插件，[music-free-plugin](https://github.com/ansgoo/music-free-plugin)              | [registry.json](https://cdn.jsdelivr.net/gh/ansgoo/music-free-plugin@main/artifact/registry.json) |
+| 社区推荐             | 可选订阅；含远程搜索/下载、扫码登录及设备插件，[musicfree-plugin](https://www.npmjs.com/package/musicfree-plugin) | [registry.json](https://cdn.jsdelivr.net/npm/musicfree-plugin@latest/artifact/registry.json)  |
+| 设备插件（可选订阅） | 由 `music-free` 仓库的 device-plugin-release 工作流发布到 [music-free-plugin](https://github.com/AnsGoo/music-free-plugin) 的 GitHub Release，含小米音箱                                     | `https://github.com/AnsGoo/music-free-plugin/releases/download/<tag>/registry.json`（tag 见对应 Release） |
 
-各注册表当前收录的插件、能力矩阵与配置项见 [第三方插件合集](/plugin-collection)。
+各注册表当前收录的插件、能力矩阵与配置项见 [第三方插件合集](/plugin-collection)。社区注册表中的小米音箱条目已含 `type=device` 与 `usage` 使用说明；设备插件也可在「插件 → 设备插件」页直接上传 ZIP 安装，见 [设备](/device)。
 
 > **说明**：官方注册表不收录可能存在侵权风险的插件；社区注册表由第三方维护，使用前请自行评估合规性。
 
@@ -70,12 +71,16 @@ outline: deep
 | `title`            |  是  | 商店展示名                                                                             |
 | `version`          |  是  | 版本字符串，非空且 ≤ 64 字符                                                           |
 | `download_url`     |  是  | 插件 ZIP 的 **http(s)** 直链                                                           |
+| `type`             |  否  | 插件类型：`scraper`（默认，刮削 / 搜索类 WASM 插件）或 `device`（设备插件）             |
 | `description`      |  否  | 简短说明                                                                               |
 | `author`           |  否  | 作者                                                                                   |
 | `license`          |  否  | 许可证                                                                                 |
 | `repository`       |  否  | 源码仓库 URL                                                                           |
-| `features`         |  否  | 能力标签（展示用），如 `ScraperSong`、`RemoteSearch`                                   |
+| `features`         |  否  | 能力标签（展示用），如 `ScraperSong`、`RemoteSearch`、`RemotePlayURL`；设备插件用协议能力名如 `play_url` |
 | `icon`             |  否  | HTTPS 图片 URL 或 base64，用于商店图标                                                 |
+| `required`         |  否  | 宿主版本要求，如 `{ "music-free": "^1.2.9" }`；不满足时商店提示，见 [插件](/plugin)     |
+| `usage`            |  否  | 内嵌 Markdown 使用说明，在插件卡片的「使用说明」中展示                                 |
+| `auth`             |  否  | 登录方式声明（如扫码方法列表与凭据键），配合插件 manifest 的 `auth` 段                  |
 | `id`               |  否  | **已废弃**：旧版唯一键；解析时会迁移为 `name`                                          |
 | `sourceRegistryId` |  否  | 合并后由服务端写入，标识条目来源订阅，发布时无需填写                                   |
 
@@ -93,4 +98,4 @@ outline: deep
 2. 在 `registry.json` 中新增对应条目（或向既有公共注册表提交 PR）。
 3. 将 `registry.json` 托管在稳定 URL 上，把该 URL 提供给其他用户订阅；也可在自有 MusicFree 实例中单独订阅。
 
-发布流程与打包细节见 [插件开发](/plugin-development) 第 9 节「发布」。参考实现仓库：[music-free-plugin](https://github.com/ansgoo/music-free-plugin)。
+发布流程与打包细节见 [插件开发](/plugin-development) 第 11 节「发布」。参考实现仓库：[music-free-plugin](https://github.com/ansgoo/music-free-plugin)。

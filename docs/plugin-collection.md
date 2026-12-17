@@ -22,6 +22,10 @@ outline: deep
 | 歌单   | `FetchPlaylist`            |
 | 搜索   | `RemoteSearch`             |
 | 下载   | `RemoteDownload`           |
+| 试听   | `RemotePlayURL`            |
+| 登录   | `AuthBegin` 等 `Auth*`     |
+
+> V1.2.10 起，声明了 `RemotePlayURL` 的插件可「在线试听」（搜到就能听，不必先下载）；声明了 `Auth*` 的插件支持扫码登录。`formSpec` 决定后台渲染成表单还是 JSON 编辑器。设备插件（小米音箱）不在这张 WASM 能力矩阵内，见 §2.6 与 [设备](/device)。
 
 ---
 
@@ -90,7 +94,7 @@ MusicFree 默认订阅 [music-free-plugin](https://github.com/ansgoo/music-free-
 
 [https://cdn.jsdelivr.net/npm/musicfree-plugin@latest/artifact/registry.json](https://cdn.jsdelivr.net/npm/musicfree-plugin@latest/artifact/registry.json)
 
-当前收录 **3** 个插件：1 个远程搜索/下载 + 2 个国内平台刮削与歌单。
+当前收录 **4** 个插件：1 个远程搜索 / 下载 / 试听 / 刮削插件（GoMusicDL）、2 个国内平台刮削与歌单插件、1 个设备插件（小米音箱）。
 
 ### 2.1 一览
 
@@ -99,36 +103,46 @@ MusicFree 默认订阅 [music-free-plugin](https://github.com/ansgoo/music-free-
 | `mf-plugin-gomusicdl` | GoMusicDL  | Go   | 多平台（见 §2.3） | 远程搜索/下载 |
 | `mf-plugin-netease`   | 网易云音乐 | Rust | 网易云音乐        | 刮削 + 歌单   |
 | `mf-plugin-qqmusic`   | QQ 音乐    | Go   | QQ 音乐           | 刮削 + 歌单   |
+| `xiaomi`              | 小米音箱   | Go   | 米家云 API        | 设备插件      |
 
-### 2.2 能力矩阵
+### 2.2 能力矩阵（刮削 / 搜索类）
 
-| 插件                  | 歌曲 | 封面 | 歌词 | 专辑 | 艺术家 | 歌单 | 搜索 | 下载 |
-| --------------------- | :--: | :--: | :--: | :--: | :----: | :--: | :--: | :--: |
-| `mf-plugin-gomusicdl` |  —   |  —   |  —   |  —   |   —    |  —   |  ✓   |  ✓   |
-| `mf-plugin-netease`   |  ✓   |  ✓   |  ✓   |  ✓   |   ✓    |  ✓   |  —   |  —   |
-| `mf-plugin-qqmusic`   |  ✓   |  ✓   |  ✓   |  ✓   |   ✓    |  ✓   |  —   |  —   |
+| 插件                  | 歌曲 | 封面 | 歌词 | 专辑 | 艺术家 | 歌单 | 搜索 | 下载 | 试听 | 登录 |
+| --------------------- | :--: | :--: | :--: | :--: | :----: | :--: | :--: | :--: | :--: | :--: |
+| `mf-plugin-gomusicdl` |  ✓   |  ✓   |  ✓   |  ✓   |   —    |  ✓   |  ✓   |  ✓   |  ✓   |  ✓   |
+| `mf-plugin-netease`   |  ✓   |  ✓   |  ✓   |  ✓   |   ✓    |  ✓   |  —   |  —   |  —   |  —   |
+| `mf-plugin-qqmusic`   |  ✓   |  ✓   |  ✓   |  ✓   |   ✓    |  ✓   |  —   |  —   |  —   |  —   |
+
+> GoMusicDL 自 0.1.13 起除搜索 / 下载外还导出 `ScraperSong`、`GetCover`、`GetLyrics`、`GetAlbumInfo`、`FetchPlaylist`，并新增 **`RemotePlayURL`（在线试听）** 与 **`Auth*`（扫码登录）**；需 music-free ≥ V1.2.9 才能看到试听 / 登录入口。能力以 ZIP 内 `manifest.json` 的 `exportedFunctions` 为准。
 
 ### 2.3 `mf-plugin-gomusicdl`（GoMusicDL）
 
-**定位**：从多个国内及部分国际音源 **搜索并下载** 音频到媒体库；下载完成后由后端补元数据并触发扫描。
+**定位**：从多个国内及部分国际音源 **搜索、试听、下载** 音频；下载完成后由后端补元数据并触发扫描。当前版本 **0.1.13**，需 music-free ≥ V1.2.9。
 
 **导出能力**
 
 - **`RemoteSearch`**：按关键词在配置来源上并行搜索，返回标题、专辑、码率、格式、歌手、平台、时长等。
 - **`RemoteDownload`**：按选中记录下载到缓存，再移动到目标目录并扫描入库。
+- **`RemotePlayURL`**：只解析播放直链、不下载整首，配合站内签名代理实现**在线试听**（汽水音乐等需解密的音源不支持）。
+- **`AuthBegin` / `AuthPoll` / `AuthCancel` / `AuthProbe`**：网易云 / QQ（QQ 与微信）/ 酷狗**扫码登录**，凭据由服务端单独保存、不回显。
+- 另导出 `ScraperSong`、`GetCover`、`GetLyrics`、`GetAlbumInfo`、`FetchPlaylist`，可用于刮削编排。
 
 **支持平台**（`config.sources` 逗号分隔；未配置时使用默认子集）：
 
-`qq`、`netease`、`kugou`、`kuwo`、`migu`、`qianqian`、`soda`、`jamendo`、`joox`
+`qq`、`netease`、`kugou`、`kuwo`、`migu`、`qianqian`、`soda`、`jamendo`、`joox`、`fivesing`、`bilibili`
 
 默认常见子集：`qq, netease, kugou, kuwo, migu, soda`（以实际构建与配置为准）。
 
-**配置项**
+**配置项**（V1.2.10 起后台按 `formSpec` 渲染为表单）
 
-| 字段      | 说明                            |
-| --------- | ------------------------------- |
-| `sources` | 逗号分隔的来源列表              |
-| `limit`   | 每个来源的搜索结果上限，默认 10 |
+| 字段                                    | 说明                                                     |
+| --------------------------------------- | -------------------------------------------------------- |
+| `sources`                               | 逗号分隔的来源列表                                       |
+| `limit`                                 | 每个来源的搜索结果上限，默认 10（范围 1–30）             |
+| `kugou_cookie`                          | 下载酷狗音源必填                                         |
+| `netease_cookie` / `qq_cookie` / …      | 按需填写；其它音源用高级字段 `cookies` 按 JSON 补充      |
+
+> 搜索通常不需要登录，下载受平台登录态限制。Cookie 可用扫码登录写入，也可在配置表单手填；两者以最后保存的一份为准。
 
 ### 2.4 `mf-plugin-netease`（网易云音乐）
 
@@ -155,6 +169,32 @@ MusicFree 默认订阅 [music-free-plugin](https://github.com/ansgoo/music-free-
 
 **配置项**：`timeoutMs`、`userAgent`（与网易云插件类似，以 manifest 为准）。
 
+### 2.6 `xiaomi`（小米音箱 · 设备插件）
+
+**定位**：通过小米 Mina 云 API 接入米家账号下的多台小爱音箱，后台扫码登录即可完成凭据配置；可选开启语音点播 NAS 曲库。当前版本 **0.4.12**，需 music-free ≥ V1.2.9.1（注册表标注 `^1.2.9`）。
+
+**接入步骤**（详见 [设备](/device)）：
+
+1. 后台 → **插件 → 插件商店**，类型选「设备插件」安装「小米音箱」；离线环境在「设备插件」页上传 ZIP。
+2. 卡片点「**登录**」，用米家 / 小爱音箱 App 扫码确认；凭据由服务端保存、自动续期，无需手工粘贴。
+3. 在「设备管理 → 扫描设备」发现音箱，「添加到数据库」并授权给用户，即可在播放条「投屏」中推歌。
+
+**能力**：投屏播放（`play_url`）、暂停 / 继续 / 停止、音量、状态推送、TTS 播报（`speak`）；语音点播支持「播放歌曲 XX / 下一首 / 切歌 / 暂停 / 收藏这首」等口令。
+
+**关键配置**（`formSpec` 表单，V1.2.10 起）
+
+| 字段                          | 说明                                                                 |
+| ----------------------------- | -------------------------------------------------------------------- |
+| `voiceEnabled`                | 开启语音点播（默认 `false`，关闭时只做投屏）                         |
+| `takeoverMode`                | `observe`（只记录不接管）/ `takeover`（自动接管），建议先用 observe    |
+| `platformUser`                | 曲库所有者，决定搜哪个用户曲库，不改变设备登录身份                   |
+| `apiKey`                      | **由服务端按曲库所有者自动注入**，无需手填；旧包按旧字段名注入        |
+| `musicApiModels`              | 需用 `player_play_music` 播放的型号（如 `L06A`、`LX06`），一般留空    |
+| `takeoverStrength`            | 压住小爱强度：`normal` / `strong` / `wait`（接管模式下生效）          |
+| `keywords` / `searchLimit` / `pullIntervalSec` / `delayToleranceSec` | 口令词表与轮询等高级项，多数人不用改 |
+
+> ⚠️ 投屏前须在 **系统设置 → 外部服务 URL** 填音箱可直连的地址（如 `http://<NAS IP>:14533`），不要填 `localhost` 或带 `/app/musicfree` 的网关地址，否则「投屏成功但没声音」。一台音箱同一时间只能有一个控制者，启用前请停掉 xiaomusic / TrackFerry 等工具。
+
 ---
 
 ## 3. 按产品功能选型
@@ -162,11 +202,14 @@ MusicFree 默认订阅 [music-free-plugin](https://github.com/ansgoo/music-free-
 | 产品功能（管理后台）         | 依赖能力                                  | 推荐插件                                    |
 | ---------------------------- | ----------------------------------------- | ------------------------------------------- |
 | 远程搜索 / 下载入库          | `RemoteSearch`、`RemoteDownload`          | `mf-plugin-gomusicdl`                       |
-| 单曲元数据 + 封面 + 歌词刮削 | `ScraperSong`、`GetCover`、`GetLyrics`    | `mf-plugin-netease`、`mf-plugin-qqmusic`    |
+| 在线试听                     | `RemotePlayURL`                           | `mf-plugin-gomusicdl`                       |
+| 平台扫码登录                 | `Auth*`                                   | `mf-plugin-gomusicdl`                       |
+| 单曲元数据 + 封面 + 歌词刮削 | `ScraperSong`、`GetCover`、`GetLyrics`    | `mf-plugin-netease`、`mf-plugin-qqmusic`、`mf-plugin-gomusicdl` |
 | 单曲 / 专辑元数据（无歌词）  | `ScraperSong`、`GetCover`、`GetAlbumInfo` | `mf-plugin-musicbrainz`、`mf-plugin-lastfm` |
 | 专辑信息刮削                 | `GetAlbumInfo`                            | 上述刮削类插件均可                          |
 | 艺术家信息与头像             | `GetArtistInfo`                           | 上述刮削类插件均可                          |
-| 歌单 URL 导入与同步          | `FetchPlaylist`                           | `mf-plugin-netease`、`mf-plugin-qqmusic`    |
+| 歌单 URL 导入与同步          | `FetchPlaylist`                           | `mf-plugin-netease`、`mf-plugin-qqmusic`、`mf-plugin-gomusicdl` |
+| 智能音箱投屏 / 语音点播      | 设备插件（`type=device`）                 | `xiaomi`（小米音箱）                        |
 
 同一能力可订阅多个插件并在 [插件编排](/plugin) 中设置优先级；具体接口协议见 [插件开发](/plugin-development)。
 
